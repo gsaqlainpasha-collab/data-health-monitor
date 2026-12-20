@@ -24,6 +24,34 @@ The CLI produces a JSON summary. Exit codes: 0 = pass; 1 = warning; 2 = error.
 SQLite is opened read-only; CSV input is never modified. No source rows are
 included in the JSON summary, although timestamps and column names are reported.
 
+## Monitor multiple streams independently (v0.2.0)
+
+Use a text identifier column to avoid false duplicate alerts when separate
+sources produce events at the same timestamp. Each source has its own gaps,
+order, duplicate, numeric and freshness results.
+
+```sh
+python3 data_health.py csv examples/grouped_events.csv --timestamp timestamp --numeric value --group-by source --expect-group sensor-a --expect-group sensor-b --as-of 2026-01-01T00:01:00Z --max-age 20
+```
+
+The included **synthetic** example returns WARN (exit code 1): sensor-a is
+FRESH (0 seconds old) and sensor-b is STALE (30 seconds old). Both sources
+were sampled at the same timestamps without triggering cross-source duplicate
+alerts. This fixture does not represent production usage or adoption.
+
+- Repeat `--expect-group` to identify streams that must appear; an absent
+  expected stream reports WARN even without an input row.
+- Unexpected but valid stream identifiers are audited normally, not rejected.
+- Blank, missing or non-text identifiers are counted separately and trigger WARN.
+- `--as-of` and `--max-age` must be supplied together; no implicit wall-clock
+  reference is used. FRESH includes an age equal to the threshold.
+- FUTURE indicates at least one distinct timestamp after the reference.
+  MISSING indicates that no valid timestamp exists.
+- Grouped output includes source identifiers and timestamp summaries, so review
+  reports before sharing them externally.
+- CSV rows with inconsistent field counts cause ERROR rather than silently
+  skipping extra or missing fields.
+
 ## Checks
 
 - Missing or invalid timestamps, including timezone-naive timestamps
@@ -35,7 +63,7 @@ included in the JSON summary, although timestamps and column names are reported.
 
 ## Limitations
 
-This is an initial release, not a production monitoring service. It checks
+This is an early release, not a production monitoring service. It checks
 one file/table per invocation. It does not understand market hours, planned
 downtime, daylight-saving schedules, expected row frequency by entity, or
 allowed duplicate events. Gap checks use sorted distinct timestamps; the
@@ -56,8 +84,14 @@ include tests and document any behavior changes.
 
 ## Roadmap
 
-Potential future enhancements: grouping by source, configurable schedules,
-streaming aggregate mode, and machine-readable per-check severity.
+Potential future enhancements: configurable schedules, bounded-memory
+aggregation, and machine-readable per-check severity.
+
+## Release history
+
+- v0.2.0: independent source grouping, expected-source checks, fixed-reference
+  freshness, malformed CSV detection, and expanded automated tests.
+- v0.1.0: initial CSV and read-only SQLite checks.
 
 ## License
 

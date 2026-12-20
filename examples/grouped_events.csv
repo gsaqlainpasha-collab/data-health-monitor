@@ -1,0 +1,6 @@
+source,timestamp,value
+sensor-a,2026-01-01T00:00:00Z,101
+sensor-b,2026-01-01T00:00:00Z,202
+sensor-a,2026-01-01T00:00:30Z,102
+sensor-b,2026-01-01T00:00:30Z,203
+sensor-a,2026-01-01T00:01:00Z,103
