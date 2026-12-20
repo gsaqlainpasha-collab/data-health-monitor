@@ -9,7 +9,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 
 
 def parse_timestamp(value):
@@ -25,7 +25,8 @@ def parse_timestamp(value):
 class StreamAudit:
     """Accumulate one stream without retaining source rows."""
 
-    def __init__(self, numeric):
+    def __init__(self, numeric, input_order="ascending"):
+        self.input_order = input_order
         self.numeric = tuple(numeric)
         self.counts = dict(rows=0, invalid_timestamps=0, duplicate_timestamps=0,
                            out_of_order=0, gaps_over_limit=0,
@@ -50,8 +51,10 @@ class StreamAudit:
         if t in self.seen:
             c["duplicate_timestamps"] += 1
         self.seen.add(t)
-        if self.previous is not None and t < self.previous:
-            c["out_of_order"] += 1
+        if self.previous is not None:
+            wrong_direction = (t < self.previous if self.input_order == "ascending"
+                               else t > self.previous)
+            c["out_of_order"] += wrong_direction
         self.previous = t
 
     def report(self, max_gap, as_of=None, max_age=None):
@@ -70,7 +73,8 @@ class StreamAudit:
         result = dict(status="WARN" if unhealthy else "PASS", **counts,
                       first_timestamp=earliest.isoformat() if earliest else None,
                       last_timestamp=latest.isoformat() if latest else None,
-                      largest_gap_seconds=largest_gap, max_gap_seconds=max_gap)
+                      largest_gap_seconds=largest_gap, max_gap_seconds=max_gap,
+                      input_order=self.input_order)
         if as_of is not None:
             age = (as_of - latest).total_seconds() if latest is not None else None
             future_count = sum(t > as_of for t in ordered)
@@ -85,11 +89,13 @@ class StreamAudit:
 
 
 def audit(rows, timestamp, numeric=(), max_gap=60.0, *, group_by=None,
-          expected_groups=(), as_of=None, max_age=None):
+          expected_groups=(), as_of=None, max_age=None, input_order="ascending"):
     """Audit a single stream or independently audit named groups.
 
     A fixed as_of timestamp makes freshness checks reproducible.
     """
+    if input_order not in ("ascending", "descending"):
+        raise ValueError("input order must be ascending or descending")
     if not math.isfinite(max_gap) or max_gap <= 0:
         raise ValueError("max gap must be positive and finite")
     if (as_of is None) != (max_age is None):
@@ -104,11 +110,11 @@ def audit(rows, timestamp, numeric=(), max_gap=60.0, *, group_by=None,
     if not group_by:
         if expected_groups:
             raise ValueError("expected groups require group-by")
-        accumulator = StreamAudit(numeric)
+        accumulator = StreamAudit(numeric, input_order)
         for row in rows:
             accumulator.add(row, timestamp)
         return accumulator.report(max_gap, as_of, max_age)
-    groups = {g: StreamAudit(numeric) for g in expected_groups}
+    groups = {g: StreamAudit(numeric, input_order) for g in expected_groups}
     missing_group_rows = total_rows = 0
     for row in rows:
         total_rows += 1
@@ -120,7 +126,7 @@ def audit(rows, timestamp, numeric=(), max_gap=60.0, *, group_by=None,
             missing_group_rows += 1
             continue
         if group not in groups:
-            groups[group] = StreamAudit(numeric)
+            groups[group] = StreamAudit(numeric, input_order)
         groups[group].add(row, timestamp)
     reports = [{"group": group, **accumulator.report(max_gap, as_of, max_age)}
                for group, accumulator in sorted(groups.items())]
@@ -128,6 +134,7 @@ def audit(rows, timestamp, numeric=(), max_gap=60.0, *, group_by=None,
     return dict(status="WARN" if warning_groups or missing_group_rows or not total_rows else "PASS",
                 rows=total_rows, group_by=group_by, group_count=len(reports),
                 warning_groups=warning_groups, missing_group_rows=missing_group_rows,
+                input_order=input_order,
                 groups=reports)
 
 def validate_columns(columns, required):
@@ -174,7 +181,8 @@ def run_sqlite(path, args, required):
         validate_columns([d[0] for d in cursor.description], required + [args.order_by])
         cols = ", ".join(quote_identifier(k) for k in dict.fromkeys(required))
         order = quote_identifier(args.order_by)
-        rows = connection.execute(f"SELECT {cols} FROM {table} ORDER BY {order}")
+        direction = "DESC" if args.input_order == "descending" else "ASC"
+        rows = connection.execute(f"SELECT {cols} FROM {table} ORDER BY {order} {direction}")
         return audit(rows, **audit_options(args))
     finally:
         connection.close()
@@ -183,7 +191,7 @@ def run_sqlite(path, args, required):
 def audit_options(args):
     return dict(timestamp=args.timestamp, numeric=args.numeric, max_gap=args.max_gap,
                 group_by=args.group_by, expected_groups=args.expect_group,
-                as_of=args.as_of, max_age=args.max_age)
+                as_of=args.as_of, max_age=args.max_age, input_order=args.input_order)
 
 
 def main(argv=None):
@@ -194,6 +202,8 @@ def main(argv=None):
     parser.add_argument("--timestamp", required=True, help="timestamp column")
     parser.add_argument("--numeric", nargs="*", default=[], help="numeric columns")
     parser.add_argument("--max-gap", type=float, default=60, help="maximum gap in seconds")
+    parser.add_argument("--input-order", choices=("ascending", "descending"),
+                        default="ascending", help="expected timestamp ordering; SQLite also sorts its order-by column in this direction")
     parser.add_argument("--group-by", help="text column containing a stream identifier")
     parser.add_argument("--expect-group", action="append", default=[],
                         help="expected group identifier; repeat as needed")

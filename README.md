@@ -52,6 +52,21 @@ alerts. This fixture does not represent production usage or adoption.
 - CSV rows with inconsistent field counts cause ERROR rather than silently
   skipping extra or missing fields.
 
+## Newest-first exports (v0.2.1)
+
+By default the timestamp order check expects oldest-first input. For exports
+known to be newest-first, set `--input-order descending`:
+
+```sh
+python3 data_health.py csv recent_first.csv --timestamp timestamp --input-order descending
+```
+
+The CSV file order is preserved. SQLite scans the selected stable, unique
+ordering column in the configured direction. Reversals relative to that
+direction still warn, and duplicate and chronological gap checks are unchanged.
+Set this option only when the export format is known; the monitor does not
+infer ordering or certify the source's acquisition history.
+
 ## Checks
 
 - Missing or invalid timestamps, including timezone-naive timestamps
@@ -88,6 +103,8 @@ Potential future enhancements: configurable schedules, bounded-memory
 aggregation, and machine-readable per-check severity.
 
 ## Release history
+
+- v0.2.1: explicit newest-first and oldest-first ordering validation.
 
 - v0.2.0: independent source grouping, expected-source checks, fixed-reference
   freshness, malformed CSV detection, and expanded automated tests.
