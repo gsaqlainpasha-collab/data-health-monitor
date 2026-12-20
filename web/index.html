@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data Health Monitor</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="brand"><span class="brand-mark">D</span><div>Data Health Monitor <small id="version"></small></div></div><span class="local"><span class="dot"></span> Local workspace</span></header>
+<main>
+  <div class="intro"><h1>Audit your data.</h1><p>Find gaps, duplicates, timestamp issues and stale streams in CSV files. Your data stays on this computer.</p></div>
+  <div class="layout">
+    <section class="panel config" aria-labelledby="settings"><h2 id="settings">Audit configuration</h2>
+      <div class="upload"><label for="file">CSV file <span>(up to 2 MiB)</span></label><input id="file" type="file" accept=".csv,text/csv"><p id="filename" class="muted">No file selected</p><button id="sample" type="button" class="secondary">Use example CSV</button></div>
+      <form id="form">
+        <label for="timestamp">Timestamp column</label><select id="timestamp" required disabled><option value="">Choose a file first</option></select>
+        <label for="numeric">Numeric columns <span>(optional)</span></label><select id="numeric" multiple size="3" disabled aria-describedby="multihelp"></select><small id="multihelp">Hold Control or Command to select multiple columns.</small>
+        <label for="group">Group by <span>(optional)</span></label><select id="group" disabled><option value="">No grouping</option></select>
+        <label for="expected">Expected groups <span>(optional)</span></label><input id="expected" placeholder="sensor-a, sensor-b" disabled>
+        <div class="pair"><div><label for="gap">Max gap (seconds)</label><input id="gap" type="number" min="0.001" step="any" value="60" required></div><div><label for="order">Input order</label><select id="order"><option value="ascending">Oldest first</option><option value="descending">Newest first</option></select></div></div>
+        <details><summary>Freshness checks</summary><label for="asof">Reference time (ISO 8601)</label><input id="asof" placeholder="2026-01-01T00:01:00Z"><label for="age">Maximum age (seconds)</label><input id="age" type="number" min="0.001" step="any" placeholder="20"><small>Provide both fields; include an explicit timezone.</small></details>
+        <button id="run" type="submit" disabled>Run audit</button>
+      </form>
+      <p id="error" role="alert" class="error" hidden></p>
+    </section>
+    <section class="panel results" aria-labelledby="results-title">
+      <div class="result-head"><h2 id="results-title">Audit results</h2><button id="download" class="secondary" disabled>Download JSON</button></div>
+      <div id="empty" class="empty"><div class="empty-symbol" aria-hidden="true">↗</div><h3>Ready when you are</h3><p>Choose a CSV file, select its timestamp column and run an audit to see your results here.</p></div>
+      <div id="report" hidden aria-live="polite">
+        <div id="status" class="status"></div>
+        <div class="metrics" id="metrics"></div>
+        <h3>Stream details</h3><div class="table-scroll"><table><thead><tr><th>Stream</th><th>Status</th><th>Rows</th><th>Invalid time</th><th>Duplicates</th><th>Order</th><th>Gaps</th><th>Numeric errors</th><th>Freshness</th></tr></thead><tbody id="rows"></tbody></table></div>
+        <p id="report-note" class="muted"></p>
+      </div>
+    </section>
+  </div>
+</main>
+<footer>Read-only audit · No external requests · Reports are diagnostic, not proof of source completeness.</footer>
+</body>
+</html>

@@ -24,6 +24,30 @@ The CLI produces a JSON summary. Exit codes: 0 = pass; 1 = warning; 2 = error.
 SQLite is opened read-only; CSV input is never modified. No source rows are
 included in the JSON summary, although timestamps and column names are reported.
 
+## Local browser dashboard (v0.3.0)
+
+Start a private, dependency-free CSV audit interface:
+
+```sh
+python3 dashboard.py
+```
+
+Open **http://127.0.0.1:8766** in your browser. Select a UTF-8 CSV file (up to
+2 MiB), choose the timestamp and optional numeric columns, and configure
+grouping, gap, ordering and freshness checks. The example button loads the
+included synthetic sensor CSV. Download results as JSON if needed.
+
+The dashboard calls the same Python audit engine over loopback. It binds
+only to 127.0.0.1, verifies Host, Origin and a local session token for requests,
+has no external dependencies or outbound network requests, and does not
+write uploaded CSV data to disk. The selected CSV is held in browser/server
+memory while processing. It is intended for individual local use—not for
+public internet exposure, multi-user operation or sensitive production files
+without appropriate safeguards. Dashboard uploads currently support CSV only;
+use the CLI for SQLite. Reports can contain source identifiers and timestamps.
+
+Use `python3 dashboard.py --port 8767` if the default port is occupied.
+
 ## Monitor multiple streams independently (v0.2.0)
 
 Use a text identifier column to avoid false duplicate alerts when separate
@@ -103,6 +127,8 @@ Potential future enhancements: configurable schedules, bounded-memory
 aggregation, and machine-readable per-check severity.
 
 ## Release history
+
+- v0.3.0: loopback-only browser dashboard with CSV upload, configuration, summary, and JSON export.
 
 - v0.2.1: explicit newest-first and oldest-first ordering validation.
 
