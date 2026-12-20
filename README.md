@@ -1,12 +1,22 @@
 # Data Health Monitor
 
-A small dependency-free Python CLI to check timestamped CSV files and SQLite
-tables before downstream analysis. Useful for sensor logs, API feeds, and
-other periodically recorded data.
+A small dependency-free Python tool to check timestamped CSV files and SQLite
+tables before downstream analysis. It includes a command-line interface and a
+local CSV dashboard. Useful for sensor logs, API feeds, and other periodically
+recorded data.
 
 ## Quick start
 
-Requires Python 3.10+. No dependencies or network access.
+Requires Python 3.10+. No dependencies or external network access.
+
+Clone the repository (or use GitHub's Code → Download ZIP option and extract it):
+
+```sh
+git clone https://github.com/gsaqlainpasha-collab/data-health-monitor.git
+cd data-health-monitor
+```
+
+Run the commands below from the repository directory.
 
 ```sh
 python3 data_health.py csv examples/events.csv --timestamp timestamp --numeric value --max-gap 60
@@ -117,9 +127,14 @@ included. The example data is synthetic.
 
 ## Contributing
 
-Report reproducible defects with a small synthetic sample and expected output.
-Do not share sensitive production logs or database files. Pull requests should
-include tests and document any behavior changes.
+New users and contributors are welcome. Try the example first, then audit a
+non-sensitive CSV or a local database snapshot. Share actionable observations
+through [GitHub Issues](https://github.com/gsaqlainpasha-collab/data-health-monitor/issues),
+including when the tool works well and when it does not.
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for a five-minute evaluation checklist,
+privacy guidance, and how to submit a patch. Do not share sensitive production
+logs or database files.
 
 ## Roadmap
 
